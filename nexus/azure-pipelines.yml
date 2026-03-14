@@ -1,0 +1,27 @@
+trigger:
+  branches:
+    include:
+      - master
+      - feature/*
+  paths:
+    include:
+      - nexus/*
+    exclude:
+      - README.md
+
+pool:
+  name: aks-01
+  demands: iac
+
+stages:
+  - stage: ValidateDeploy
+    displayName: Validate and Deploy
+    jobs:  
+      - job: ValidateDeploy
+        displayName: Validate and Deploy
+        steps:
+        - template: ../.azuredevops/deploy-pipeline-template.yml
+          parameters:
+            workingDirectory: $(System.DefaultWorkingDirectory)/nexus
+            azureServiceConnection: ado-agents-aks-wi
+            keyVaultName: kv-test

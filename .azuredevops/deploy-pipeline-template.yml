@@ -1,0 +1,77 @@
+steps:
+  - task: AzureCLI@2
+    displayName: Terraform Init
+    inputs:
+      addSpnToEnvironment: true
+      azureSubscription: ${{ parameters.azureServiceConnection }}
+      scriptType: bash
+      scriptLocation: inlineScript
+      workingDirectory: ${{ parameters.workingDirectory }}
+      inlineScript: |
+        # Inherit Azure CLI service connection
+        export ARM_CLIENT_ID=$servicePrincipalId
+        export ARM_OIDC_TOKEN=$idToken
+        export ARM_TENANT_ID=$tenantId
+        export ARM_SUBSCRIPTION_ID=$(az account show --query id -o tsv)
+        export ARM_USE_OIDC=true
+
+        terraform init
+  - task: Bash@3
+    displayName: Terraform Fmt
+    inputs:
+      targetType: 'inline'
+      workingDirectory: ${{ parameters.workingDirectory }}
+      script: |
+        terraform fmt -check
+  - task: Bash@3
+    displayName: Terraform Validate
+    inputs:
+      targetType: 'inline'
+      workingDirectory: ${{ parameters.workingDirectory }}
+      script: |
+        terraform validate
+  - task: Bash@3
+    displayName: TFLint
+    inputs:
+      targetType: 'inline'
+      workingDirectory: ${{ parameters.workingDirectory }}
+      script: |
+        tflint
+  - task: AzureCLI@2
+    displayName: Terraform Plan
+    inputs:
+      condition: |
+        or(and(eq(variables['Build.Reason'], 'PullRequest'),succeeded()),
+        and(eq(variables['Build.SourceBranch'], 'refs/heads/master'), succeeded()))
+      addSpnToEnvironment: true
+      azureSubscription: ${{ parameters.azureServiceConnection }}
+      scriptType: bash
+      scriptLocation: inlineScript
+      workingDirectory: ${{ parameters.workingDirectory }}
+      inlineScript: |
+        # Inherit Azure CLI service connection
+        export ARM_CLIENT_ID=$servicePrincipalId
+        export ARM_OIDC_TOKEN=$idToken
+        export ARM_TENANT_ID=$tenantId
+        export ARM_SUBSCRIPTION_ID=$(az account show --query id -o tsv)
+        export ARM_USE_OIDC=true
+
+        terraform plan
+  - task: AzureCLI@2
+    displayName: Terraform Apply
+    condition: and(eq(variables['Build.SourceBranch'], 'refs/heads/master'), succeeded())
+    inputs:
+      addSpnToEnvironment: true
+      azureSubscription: ${{ parameters.azureServiceConnection }}
+      scriptType: bash
+      scriptLocation: inlineScript
+      workingDirectory: ${{ parameters.workingDirectory }}
+      inlineScript: |
+        # Inherit Azure CLI service connection
+        export ARM_CLIENT_ID=$servicePrincipalId
+        export ARM_OIDC_TOKEN=$idToken
+        export ARM_TENANT_ID=$tenantId
+        export ARM_SUBSCRIPTION_ID=$(az account show --query id -o tsv)
+        export ARM_USE_OIDC=true
+
+        terraform apply -auto-approve
